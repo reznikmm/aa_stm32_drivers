@@ -33,6 +33,12 @@ project Aa_Stm32_Drivers is
    SPI5_Source :=
      ("../source/peripherals/spi5", "../source/impl/peripherals/spi5");
 
+   I2S4_Source :=
+     ("../source/peripherals/i2s4", "../source/impl/peripherals/i2s4");
+
+   I2S5_Source :=
+     ("../source/peripherals/i2s5", "../source/impl/peripherals/i2s5");
+
    RNG_Source :=
      ("../source/peripherals/rng", "../source/impl/peripherals/rng");
 
@@ -83,6 +89,8 @@ project Aa_Stm32_Drivers is
            ("../source/impl/runtime/ext") --  for internal runtime
            & SDIO_Source
            & SPI4_Source
+           & I2S4_Source
+           & I2S5_Source
            & ADC1_Source;
 
       when "stm32f429disco" => null;

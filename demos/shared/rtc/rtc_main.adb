@@ -14,6 +14,8 @@ procedure RTC_Main is
 
    subtype String_2 is String (1 .. 2);
 
+   function Image (Value : Natural) return String_2;
+
    -----------
    -- Image --
    -----------

@@ -348,7 +348,8 @@ package STM32.Registers.RCC is
       --   SDIO reset
       SPI1RST        : Boolean;
       --   SPI 1 reset
-      Reserved_13_13 : Boolean := False;
+      SPI4RST        : Boolean;
+      --   SPI 4 reset
       SYSCFGRST      : Boolean;
       --   System configuration controller reset
       Reserved_15_15 : Boolean := False;
@@ -358,7 +359,10 @@ package STM32.Registers.RCC is
       --   TIM10 reset
       TIM11RST       : Boolean;
       --   TIM11 reset
-      Reserved_19_31 : Interfaces.Unsigned_32 range 0 .. 8191 := 0;
+      Reserved_19_19 : Boolean := False;
+      SPI5RST        : Boolean := False;
+      --   SPI5  reset
+      Reserved_21_31 : Interfaces.Unsigned_32 range 0 .. 2047 := 0;
    end record
      with Object_Size => 32, Bit_Order => System.Low_Order_First;
    --   APB2 peripheral reset register
@@ -375,13 +379,15 @@ package STM32.Registers.RCC is
       Reserved_9_10  at 0 range 9 .. 10;
       SDIORST        at 0 range 11 .. 11;
       SPI1RST        at 0 range 12 .. 12;
-      Reserved_13_13 at 0 range 13 .. 13;
+      SPI4RST        at 0 range 13 .. 13;
       SYSCFGRST      at 0 range 14 .. 14;
       Reserved_15_15 at 0 range 15 .. 15;
       TIM9RST        at 0 range 16 .. 16;
       TIM10RST       at 0 range 17 .. 17;
       TIM11RST       at 0 range 18 .. 18;
-      Reserved_19_31 at 0 range 19 .. 31;
+      Reserved_19_19 at 0 range 19 .. 19;
+      SPI5RST        at 0 range 20 .. 20;
+      Reserved_21_31 at 0 range 21 .. 31;
    end record;
 
    type Boolean_Port_Array is array (STM32.PA .. STM32.PE) of Boolean
@@ -513,7 +519,10 @@ package STM32.Registers.RCC is
       --   TIM10 clock enable
       TIM11EN        : Boolean;
       --   TIM11 clock enable
-      Reserved_19_31 : Interfaces.Unsigned_32 range 0 .. 8191 := 0;
+      Reserved_19_19 : Boolean := False;
+      SPI5EN         : Boolean := False;
+      --   SPI4 clock enable
+      Reserved_21_31 : Interfaces.Unsigned_32 range 0 .. 2047 := 0;
    end record
      with Object_Size => 32, Bit_Order => System.Low_Order_First;
    --   APB2 peripheral clock enable register
@@ -536,7 +545,9 @@ package STM32.Registers.RCC is
       TIM9EN         at 0 range 16 .. 16;
       TIM10EN        at 0 range 17 .. 17;
       TIM11EN        at 0 range 18 .. 18;
-      Reserved_19_31 at 0 range 19 .. 31;
+      Reserved_19_19 at 0 range 19 .. 19;
+      SPI5EN         at 0 range 20 .. 20;
+      Reserved_21_31 at 0 range 21 .. 31;
    end record;
 
    type AHB1LPENR_Register is record
@@ -819,11 +830,11 @@ package STM32.Registers.RCC is
    end record;
 
    type PLLI2SCFGR_Register is record
-      Reserved_0_5   : Interfaces.Unsigned_32 range 0 .. 63 := 0;
-      PLLI2SNx       : Interfaces.Unsigned_32 range 0 .. 511;
+      PLLI2SM        : Interfaces.Unsigned_32 range 0 .. 63 := 0;
+      PLLI2SN        : Interfaces.Unsigned_32 range 0 .. 511;
       --   PLLI2S multiplication factor for VCO
       Reserved_15_27 : Interfaces.Unsigned_32 range 0 .. 8191 := 0;
-      PLLI2SRx       : Interfaces.Unsigned_32 range 0 .. 7;
+      PLLI2SR        : Interfaces.Unsigned_32 range 0 .. 7;
       --   PLLI2S division factor for I2S clocks
       Reserved_31_31 : Boolean := False;
    end record
@@ -833,10 +844,10 @@ package STM32.Registers.RCC is
    --  Reset value: 0x20003000
 
    for PLLI2SCFGR_Register use record
-      Reserved_0_5   at 0 range 0 .. 5;
-      PLLI2SNx       at 0 range 6 .. 14;
+      PLLI2SM        at 0 range 0 .. 5;
+      PLLI2SN        at 0 range 6 .. 14;
       Reserved_15_27 at 0 range 15 .. 27;
-      PLLI2SRx       at 0 range 28 .. 30;
+      PLLI2SR        at 0 range 28 .. 30;
       Reserved_31_31 at 0 range 31 .. 31;
    end record;
 
