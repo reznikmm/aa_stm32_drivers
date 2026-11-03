@@ -23,4 +23,6 @@ package STM32 is
 
    type Pin_Array is array (Positive range <>) of Pin;
 
+   type Alternative_Function_Code is range 0 .. 15;
+
 end STM32;
