@@ -29,7 +29,7 @@ project Demos is
    for Main use
      ("uart_irq.adb", "uart_dma.adb", "uart_polling.adb",
       "spi_dma.adb", "spi_polling.adb",
-      "i2s_polling.adb", "i2s_irq.adb", "i2s_dma.adb",
+      "i2s_polling.adb", "i2s_irq.adb", "i2s_dma.adb", "i2s_continuous.adb",
       "tim_dma.adb", "rtc_main.adb",
       "i2c.adb",
       "sdio_polling.adb", "sdio_irq.adb", "sdio_dma.adb",

@@ -131,11 +131,24 @@ private
            (Buffer : out Unsigned_16_Array;
             Done   : A0B.Callbacks.Callback);
 
+         procedure Start_Continuous_Reading
+           (Buffer  : out Unsigned_16_Array;
+            On_Half : A0B.Callbacks.Callback;
+            Enable  : Boolean);
+         --  Start a circular DMA transfer into Buffer and emit On_Half each
+         --  time a half of Buffer is filled. Keep I2S disabled when Enable
+         --  is False, see the Enable procedure below.
+
+         procedure Stop;
+         --  Stop any active capture without emitting the callback
+
          procedure DMA_Complete;
 
          function Is_Busy return Boolean;
 
          function Has_Error return Boolean;
+
+         function Completed_Halves return Interfaces.Unsigned_32;
 
       private
          procedure Interrupt_Handler;
@@ -143,10 +156,19 @@ private
 
          procedure Finish;
 
-         Busy  : Boolean := False;
-         Error : Boolean := False;
-         Done  : A0B.Callbacks.Callback;
+         Busy       : Boolean := False;
+         Error      : Boolean := False;
+         Continuous : Boolean := False;
+         Halves     : Interfaces.Unsigned_32 := 0;
+         Done       : A0B.Callbacks.Callback;
       end Device;
+
+      procedure Enable;
+      --  Turn on the I2S peripheral (and its clocks) after
+      --  Start_Continuous_Reading with Enable => False. This is a single
+      --  register write outside of Device, so it can be called from
+      --  a protected operation of any ceiling priority to start several
+      --  I2S peripherals back to back.
 
    end DMA_Implementation;
 

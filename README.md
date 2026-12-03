@@ -42,6 +42,7 @@ prioritizing simplicity and efficiency.
     - [SPI Polling](#spi-polling)
     - [SPI Interrupts and DMA](#spi-interrupts-and-dma)
   - [I2S master reception](#i2s-master-reception)
+    - [Continuous I2S capture](#continuous-i2s-capture)
   - [Timers](#timers)
     - [Basic timer with no compare/capture channel (no GPIO pin)](#basic-timer-with-no-comparecapture-channel-no-gpio-pin)
     - [Generic timer with a single compare/capture channel (1 GPIO pin)](#generic-timer-with-a-single-comparecapture-channel-1-gpio-pin)
@@ -56,6 +57,7 @@ prioritizing simplicity and efficiency.
   - [SDRAM (Flexible memory controller, FMC)](#sdram-flexible-memory-controller-fmc)
   - [RNG (Random Number Generator)](#rng)
   - [SDIO](#sdio)
+  - [DMA streams](#dma-streams)
 - [Demos](#demos)
 - [Maintainer](#maintainer)
 - [Contribute](#contribute)
@@ -412,12 +414,13 @@ The callback is called when the transfer is complete.
 ### I2S master reception
 
 I2S2 and I2S3 are supported on all three targets (`stm32f4`, `stm32f411`,
-`stm32f429disco`). Choose one variant per peripheral:
+`stm32f429disco`), I2S4 and I2S5 on `stm32f411`. Choose one variant per
+peripheral:
 
 - Polling: `STM32.Polling.I2S_2` / `I2S_3`
   (also available as `STM32.I2S.Polling_I2S_2` / `Polling_I2S_3`).
 - Interrupts: instantiate `STM32.I2S.I2S_2` / `I2S_3` at library level.
-- DMA: instantiate `STM32.I2S.DMA_I2S_2` / `DMA_I2S_3` at library level.
+- DMA: instantiate `STM32.I2S.DMA_I2S_2` .. `DMA_I2S_5` at library level.
 
 The driver generates CK and WS and receives SD from a slave audio source.
 It supports Philips I2S, MSB-justified and LSB-justified standards, either
@@ -496,10 +499,46 @@ gaps. Polling blocks until completion or overrun. IRQ/DMA report errors
 through `Has_Error`; starting or reconfiguring an active asynchronous
 capture raises `Program_Error`. Serialize configuration and capture calls.
 
-I2S2 DMA uses DMA1 stream 3, channel 0; I2S3 uses DMA1 stream 0, channel 0.
 DMA buffers must reside in DMA-accessible SRAM, outside CCM. The selected
 SPI/I2S peripheral, its interrupt, and its DMA stream must not be used by
-another driver at the same time.
+another driver at the same time. See [DMA streams](#dma-streams) for the
+streams used by each I2S peripheral.
+
+#### Continuous I2S capture
+
+The DMA variant can also capture without gaps. `Start_Continuous_Reading`
+runs DMA in circular mode over the whole buffer and emits `On_Half` each
+time a half of the buffer is filled. `Completed_Halves` counts the filled
+halves: when it becomes odd, the first half is ready, when it becomes even,
+the second one. If it grows by more than one between two wakeups, the task
+was too slow and data was overwritten. The buffer length must give whole
+stereo frames in each half (a multiple of 4 half-words for `Data_16`, of 8
+for `Data_24`/`Data_32`). The capture runs until `Stop`.
+
+```ada
+Audio.Start_Continuous_Reading (Buffer, On_Half);
+
+loop
+   Ada.Synchronous_Task_Control.Suspend_Until_True (Signal);
+   exit when Audio.Has_Error;
+   --  Process the half of Buffer selected by Audio.Completed_Halves mod 2
+end loop;
+
+Audio.Stop;
+```
+
+An overrun stops the capture and emits `On_Half` once more with
+`Has_Error = True`. A DMA transfer error stops the DMA stream; call `Stop`
+then.
+
+To capture from several I2S peripherals in phase, pass `Enable => False`:
+DMA and the peripheral are armed, but I2S (and its CK/WS clocks) stays off.
+Then call `Enable` of each peripheral back to back. `Enable` is a single
+register write and not a protected operation, so it can be called from
+a protected procedure with a high ceiling, where nothing interrupts the
+sequence. All I2S peripherals are clocked by the same PLLI2S, so with the
+same configuration they do not drift; only the start offset remains.
+See `demos/shared/i2s/i2s_continuous.adb`.
 
 ### Timers
 
@@ -1090,6 +1129,30 @@ Notes:
 
 See `demos/shared/sdio` for SDIO card enumeration (written for BCM43362
 style WiFi modules) in all three variants.
+
+### DMA streams
+
+A DMA stream can serve only one driver at a time, so drivers sharing a
+stream cannot be used together. The table lists the streams (and channels)
+used by the DMA variants of the drivers.
+
+| Stream | DMA1 | DMA2 |
+| ------ | ---- | ---- |
+| 0 | I2C1 RX (ch 1), I2S3 RX (ch 0), SPI3 RX (ch 0), UART5 RX (ch 4), TIM5 (ch 6) | I2S4 RX (ch 4), SPI1 RX (ch 3), SPI4 RX (ch 4) |
+| 1 | USART3 RX (ch 4) | SPI4 TX (ch 4), USART6 RX (ch 5), DCMI (ch 1) ¹ |
+| 2 | UART4 RX (ch 4), TIM3 (ch 5) | USART1 RX (ch 4) |
+| 3 | I2S2 RX (ch 0), SPI2 RX (ch 0), USART3 TX (ch 4) | SDIO (ch 4), SPI5 RX (ch 2) |
+| 4 | SPI2 TX (ch 0), UART4 TX (ch 4) | SPI5 TX (ch 2) |
+| 5 | SPI3 TX (ch 0), USART2 RX (ch 4) | I2S5 RX (ch 7), SPI1 TX (ch 3) |
+| 6 | USART2 TX (ch 4) | USART6 TX (ch 5) |
+| 7 | I2C1 TX (ch 1), UART5 TX (ch 4) | USART1 TX (ch 4), DCMI (ch 1) ¹ |
+
+¹ DCMI takes the stream as a generic formal: DMA2 stream 1 or 7.
+
+Not every driver is available for every MCU: SPI4 is built for `stm32f411`
+and `stm32f429disco`, SPI5 for `stm32f429disco`, I2S4 and I2S5 for
+`stm32f411`, USART3, UART4, UART5 and DCMI for `stm32f4` and
+`stm32f429disco`.
 
 ## Demos
 

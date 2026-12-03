@@ -347,6 +347,8 @@ package body STM32.I2S is
 
    package body DMA_Implementation is
 
+      use type Interfaces.Unsigned_32;
+
       procedure On_DMA_Complete;
 
       package DMA_Callback is new A0B.Callbacks.Generic_Parameterless
@@ -356,6 +358,7 @@ package body STM32.I2S is
 
          function Is_Busy return Boolean is (Busy);
          function Has_Error return Boolean is (Error);
+         function Completed_Halves return Interfaces.Unsigned_32 is (Halves);
 
          ------------------
          -- DMA_Complete --
@@ -363,7 +366,16 @@ package body STM32.I2S is
 
          procedure DMA_Complete is
          begin
-            if Busy then
+            if Busy and Continuous then
+               Halves := Halves + 1;
+
+               if Periph.SR.OVR then
+                  Error := True;
+                  Finish;
+               else
+                  A0B.Callbacks.Emit (Done);
+               end if;
+            elsif Busy then
                Error := Periph.SR.OVR;
                Finish;
             end if;
@@ -380,7 +392,14 @@ package body STM32.I2S is
             Periph.I2SCFGR.I2SE := False;
             Clear_Receiver (Periph);
             Busy := False;
-            A0B.Callbacks.Emit_Once (Done);
+
+            if Continuous then
+               Continuous := False;
+               A0B.Callbacks.Emit (Done);
+               A0B.Callbacks.Unset (Done);
+            else
+               A0B.Callbacks.Emit_Once (Done);
+            end if;
          end Finish;
 
          -----------------------
@@ -399,6 +418,51 @@ package body STM32.I2S is
             end if;
          end Interrupt_Handler;
 
+         ------------------------------
+         -- Start_Continuous_Reading --
+         ------------------------------
+
+         procedure Start_Continuous_Reading
+           (Buffer  : out Unsigned_16_Array;
+            On_Half : A0B.Callbacks.Callback;
+            Enable  : Boolean) is
+         begin
+            if Busy then
+               raise Program_Error;
+            end if;
+
+            Device.Done := On_Half;
+            Error := False;
+            Busy := True;
+            Continuous := True;
+            Halves := 0;
+            Clear_Receiver (Periph);
+
+            RX_Stream.Start_Circular_Transfer
+              (Channel => Channel,
+               Source  =>
+                 (Address     => Periph.DR'Address,
+                  Item_Length => 2,
+                  Increment   => 0,
+                  Burst       => 1),
+               Target  =>
+                 (Address     => Buffer'Address,
+                  Item_Length => 2,
+                  Increment   => 2,
+                  Burst       => 1),
+               Count   => Buffer'Length,
+               FIFO    => 0,
+               Prio    => STM32.DMA.High,
+               On_Half => DMA_Callback.Create_Callback);
+
+            Periph.CR2.RXDMAEN := True;
+            Periph.CR2.ERRIE := True;
+
+            if Enable then
+               Periph.I2SCFGR.I2SE := True;
+            end if;
+         end Start_Continuous_Reading;
+
          -------------------
          -- Start_Reading --
          -------------------
@@ -414,6 +478,7 @@ package body STM32.I2S is
             Device.Done := Done;
             Error := False;
             Busy := True;
+            Continuous := False;
             Clear_Receiver (Periph);
 
             RX_Stream.Start_Transfer
@@ -438,7 +503,35 @@ package body STM32.I2S is
             Periph.I2SCFGR.I2SE := True;
          end Start_Reading;
 
+         ----------
+         -- Stop --
+         ----------
+
+         procedure Stop is
+            Remaining : Interfaces.Unsigned_16;
+         begin
+            if Busy then
+               Periph.CR2.RXDMAEN := False;
+               Periph.CR2.ERRIE := False;
+               Periph.I2SCFGR.I2SE := False;
+               RX_Stream.Stop_Transfer (Remaining);
+               Clear_Receiver (Periph);
+               Busy := False;
+               Continuous := False;
+               A0B.Callbacks.Unset (Done);
+            end if;
+         end Stop;
+
       end Device;
+
+      ------------
+      -- Enable --
+      ------------
+
+      procedure Enable is
+      begin
+         Periph.I2SCFGR.I2SE := True;
+      end Enable;
 
       ---------------------
       -- On_DMA_Complete --

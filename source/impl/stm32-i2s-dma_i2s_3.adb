@@ -27,6 +27,9 @@ package body STM32.I2S.DMA_I2S_3 is
 
    function Is_Busy return Boolean is (Implementation.Device.Is_Busy);
 
+   function Completed_Halves return Interfaces.Unsigned_32 is
+     (Implementation.Device.Completed_Halves);
+
    ---------------
    -- Configure --
    ---------------
@@ -70,6 +73,28 @@ package body STM32.I2S.DMA_I2S_3 is
       Configure (CK, WS, SD, Frequency, Actual, Format, Standard, Polarity);
    end Configure;
 
+   ------------
+   -- Enable --
+   ------------
+
+   procedure Enable is
+   begin
+      Implementation.Enable;
+   end Enable;
+
+   ------------------------------
+   -- Start_Continuous_Reading --
+   ------------------------------
+
+   procedure Start_Continuous_Reading
+     (Buffer  : out Unsigned_16_Array;
+      On_Half : A0B.Callbacks.Callback;
+      Enable  : Boolean := True) is
+   begin
+      Implementation.Device.Start_Continuous_Reading
+        (Buffer, On_Half, Enable);
+   end Start_Continuous_Reading;
+
    -------------------
    -- Start_Reading --
    -------------------
@@ -80,5 +105,14 @@ package body STM32.I2S.DMA_I2S_3 is
    begin
       Implementation.Device.Start_Reading (Buffer, Done);
    end Start_Reading;
+
+   ----------
+   -- Stop --
+   ----------
+
+   procedure Stop is
+   begin
+      Implementation.Device.Stop;
+   end Stop;
 
 end STM32.I2S.DMA_I2S_3;

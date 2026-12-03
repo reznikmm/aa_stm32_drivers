@@ -47,7 +47,7 @@ package STM32.I2S.I2S_4 is
    procedure Start_Reading
      (Buffer : out Unsigned_16_Array;
       Done   : A0B.Callbacks.Callback)
-        with Pre => Buffer'Length mod 2 = 0;
+        with Pre => Buffer'Length mod 2 = 0 and not Is_Busy;
    --  Capture Length half-words, stop the clocks and emit Done once on
    --  completion or error. Buffer must remain available until. Length must
    --  contain complete stereo frames (a multiple of 2 for Data_16,

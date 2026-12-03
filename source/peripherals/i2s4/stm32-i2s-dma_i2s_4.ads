@@ -57,8 +57,39 @@ package STM32.I2S.DMA_I2S_4 is
    --  Uses DMA2 stream 0, channel 4. Buffer must be in DMA-accessible
    --  SRAM (not CCM). The stream cannot be shared with another driver.
 
+   procedure Start_Continuous_Reading
+     (Buffer  : out Unsigned_16_Array;
+      On_Half : A0B.Callbacks.Callback;
+      Enable  : Boolean := True)
+        with Pre => Buffer'Length mod 4 = 0 and not Is_Busy;
+   --  Capture into Buffer without gaps (circular DMA) and emit On_Half each
+   --  time a half of Buffer is filled: the first half when Completed_Halves
+   --  becomes odd, the second half when it becomes even. Each half must
+   --  contain complete stereo frames, so Length is a multiple of 4 for
+   --  Data_16 and of 8 for Data_24/32. Take the data of a half before DMA
+   --  overwrites it (within the time of one half). Buffer must remain
+   --  available until Stop. With Enable => False the DMA is armed, but
+   --  I2S (and its clocks) stay disabled until Enable is called.
+   --  On_Half runs in interrupt context, like Done of Start_Reading.
+   --  Check Has_Error after each On_Half. An overrun stops the capture
+   --  (On_Half is emitted once more, Is_Busy becomes False); after a DMA
+   --  transfer error the DMA stream stops; call Stop then.
+
+   procedure Enable;
+   --  Turn on I2S of a capture started with Enable => False. It is a single
+   --  register write, not a protected operation, so call it from your
+   --  protected procedure of a high ceiling to start several I2S
+   --  peripherals back to back, with a minimal phase offset.
+
+   procedure Stop
+     with Post => not Is_Busy;
+   --  Stop any capture. No callback is emitted.
+
+   function Completed_Halves return Interfaces.Unsigned_32;
+   --  Number of half buffers filled since Start_Continuous_Reading
+
    function Is_Busy return Boolean;
    function Has_Error return Boolean;
-   --  Error state is reset by Start_Reading.
+   --  Error state is reset by Start_Reading and Start_Continuous_Reading.
 
 end STM32.I2S.DMA_I2S_4;
