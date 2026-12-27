@@ -1,0 +1,80 @@
+--  SPDX-FileCopyrightText: 2025-2026 Max Reznik <reznikmm@gmail.com>
+--
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+----------------------------------------------------------------------
+
+with "../config/aa_stm32_drivers_config.gpr";
+with "runtime_build.gpr";
+with "gnat_user/light_tasking_stm32f4xx_config.gpr";
+
+project Aa_Stm32_Drivers is
+   for Target use runtime_build'Target;
+   for Runtime ("Ada") use runtime_build'Runtime ("Ada");
+
+   for Library_Name use "Aa_Stm32_Drivers";
+   for Library_Version use Project'Library_Name & ".so." & Aa_Stm32_Drivers_Config.Crate_Version;
+
+   --  Select the STM32.Pins variant. The pin count letter alone is not enough:
+   --  STM32F411/412/446 have no PB11 on 48, 64 and 100-pin packages (VCAP
+   --  takes its place). UFBGA100 differs from LQFP100 on STM32F411/412 (it has
+   --  PB11, but no PD8); the runtime configuration can't tell them apart, so
+   --  LQFP100 is assumed.
+
+   Pins := "unsupported_mcu_pin_count";
+
+   case Light_Tasking_Stm32f4xx_Config.MCU_Pin_Count is
+      when "C" =>
+         case Light_Tasking_Stm32f4xx_Config.MCU_Sub_Family is
+            when "F411" | "F412" => Pins := "c";
+            when others => null;  --  No such chips
+         end case;
+
+      when "R" =>
+         case Light_Tasking_Stm32f4xx_Config.MCU_Sub_Family is
+            when "F411" | "F412" | "F446" => Pins := "r_no_pb11";
+            when "F407" | "F417" => Pins := "r";  --  STM32F405R/F415R
+            when others => null;  --  No such chips
+         end case;
+
+      when "V" =>
+         case Light_Tasking_Stm32f4xx_Config.MCU_Sub_Family is
+            when "F411" | "F412" | "F446" => Pins := "v_no_pb11";
+            when others => Pins := "v";
+         end case;
+
+      when "Z" =>
+         case Light_Tasking_Stm32f4xx_Config.MCU_Sub_Family is
+            when "F411" => null;  --  No such chips
+            when others => Pins := "z";
+         end case;
+
+      when "I" =>
+         case Light_Tasking_Stm32f4xx_Config.MCU_Sub_Family is
+            when "F407" | "F417" | "F427" | "F429" => Pins := "i";
+            when others => null;  --  No such chips
+         end case;
+   end case;
+
+   for Source_Dirs use ("../source/", "../source/pins/stm32f4/" & Pins);
+   for Object_Dir use "../obj/" & Aa_Stm32_Drivers_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Library_Dir use "../lib";
+
+   type Library_Type_Type is ("relocatable", "static", "static-pic");
+   Library_Type : Library_Type_Type :=
+     external ("AA_STM32_DRIVERS_LIBRARY_TYPE", external ("LIBRARY_TYPE", "static"));
+   for Library_Kind use Library_Type;
+
+   package Compiler is
+      for Default_Switches ("Ada") use Aa_Stm32_Drivers_Config.Ada_Compiler_Switches;
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es"); --  Symbolic traceback
+   end Binder;
+
+   package Install is
+      for Artifacts (".") use ("share");
+   end Install;
+
+end Aa_Stm32_Drivers;
