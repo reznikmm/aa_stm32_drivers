@@ -55,7 +55,10 @@ project Aa_Stm32_Drivers is
          end case;
    end case;
 
-   for Source_Dirs use ("../source/", "../source/pins/stm32f4/" & Pins);
+   for Source_Dirs use
+     ("../source/",
+      "../source/impl",
+      "../source/pins/stm32f4/" & Pins);
    for Object_Dir use "../obj/" & Aa_Stm32_Drivers_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Library_Dir use "../lib";
