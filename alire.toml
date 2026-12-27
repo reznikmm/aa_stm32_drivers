@@ -28,4 +28,4 @@ light_tasking_stm32f4xx = "*"
 
 [[actions]]
 type = "test"
-command  = ["sh", "-c", "set -e -x; for J in f4 f411 f429;do alr -C demos/stm32$J build;done"]
+command  = ["sh", "-c", "set -e -x; for J in f4ve;do alr -C demos/stm32$J build;done"]

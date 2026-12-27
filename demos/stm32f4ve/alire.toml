@@ -1,0 +1,42 @@
+name = "stm32f4ve_demos"
+description = "Driver demos for STM32_F4VE board (STM32F407VET6)"
+version = "0.1.0-dev"
+
+authors = ["Max Reznik"]
+maintainers = ["Max Reznik <reznikmm@gmail.com>"]
+maintainers-logins = ["reznikmm"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+executables = []
+
+project-files = ["demos.gpr"]
+
+[build-switches]
+development.optimization = ["-O0"]
+development.style_checks = ["-gnaty"]
+development.contracts = "Yes"
+"*".debug_info = "Yes"
+
+[configuration]
+generate_ada = false
+generate_c = false
+
+[[depends-on]]
+aa_stm32_drivers = "~0.1.0-dev"
+light_tasking_stm32f4xx = "*"
+gnat_arm_elf = "*"
+
+[build-profiles]
+aa_stm32_drivers = "development"
+
+[[pins]]
+aa_stm32_drivers = { path='../..' }
+
+[configuration.values]
+# STM32F407VET6: 100 pins, 512KB flash. The default clock configuration is
+# used: 84 MHz from the internal oscillator (HSI).
+light_tasking_stm32f4xx.MCU_Sub_Family = "F407"
+light_tasking_stm32f4xx.MCU_Pin_Count = "V"
+light_tasking_stm32f4xx.MCU_Flash_Memory_Size = "E"

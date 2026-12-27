@@ -1,0 +1,3 @@
+--  GNATprove needs these to analyze programs that use Ada.Real_Time
+pragma Profile (Jorvik);
+pragma Partition_Elaboration_Policy (Sequential);
